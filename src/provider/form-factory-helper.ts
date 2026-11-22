@@ -5,6 +5,7 @@ import { evaluatePostSubmissionExpression } from '../utils/post-submission-actio
 import { type PostSubmissionActionMeta } from '../hooks/usePostSubmissionActions';
 import { type TFunction } from 'i18next';
 import { type FormField, type SessionMode } from '../types';
+import { REVEAL_FIELD_EVENT } from '../utils/form-page-utils';
 
 export function validateForm(context: FormContextProps) {
   return getInvalidFields(context).length === 0;
@@ -91,6 +92,9 @@ export function revealInvalidFields(invalidFields: FormField[], t: TFunction) {
     autoClose: true,
     timeoutInMs: 8000,
   });
+
+  // A field in a collapsed section is not visible: its section opens first (synchronously).
+  window.dispatchEvent(new CustomEvent(REVEAL_FIELD_EVENT, { detail: { fieldId: firstInvalidField.id } }));
 
   const fieldContainer = Array.from(document.querySelectorAll<HTMLElement>('[data-form-field-id]')).find(
     (element) => element.dataset.formFieldId === firstInvalidField.id,
