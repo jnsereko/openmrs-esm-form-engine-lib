@@ -1,3 +1,4 @@
+import { type Visit } from '@openmrs/esm-framework';
 import { codedTypes } from '../../../constants';
 import { type FormContextProps } from '../../../provider/form-provider';
 import { type FormFieldValidator, type SessionMode, type ValidationResult, type FormField } from '../../../types';
@@ -276,6 +277,7 @@ export interface ValidatorConfig {
   values: Record<string, any>;
   expressionContext: {
     patient: fhir.Patient;
+    visit?: Visit;
     mode: SessionMode;
   };
 }

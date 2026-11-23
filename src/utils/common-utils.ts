@@ -107,6 +107,20 @@ export function getDateWithinVisitWindow(date: Date, visit?: Visit): Date {
   return date;
 }
 
+/**
+ * Tells whether `date` is before the visit's start, to the minute: a date-time question has no
+ * seconds, and the server accepts a minute that holds the start. False when there is no visit or
+ * no date, so a form with no visit never refuses a date.
+ */
+export function isBeforeVisitStart(date: Date | string | null | undefined, visit?: Visit): boolean {
+  if (!date || !visit?.startDatetime) {
+    return false;
+  }
+  const visitStart = new Date(visit.startDatetime);
+  visitStart.setSeconds(0, 0);
+  return new Date(date) < visitStart;
+}
+
 function isSameLocalDay(a: Date, b: Date): boolean {
   return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
 }

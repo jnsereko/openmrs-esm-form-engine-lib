@@ -2,6 +2,7 @@ import {
   clearSubmission,
   flattenObsList,
   getDateWithinVisitWindow,
+  isBeforeVisitStart,
   getEncounterDateWithinVisit,
   gracefullySetSubmission,
   hasRendering,
@@ -339,5 +340,25 @@ describe('parseToLocalDateTime', () => {
 
     // Check if the parsedDate is an Invalid Date
     expect(isNaN(parsedDate.getTime())).toBe(true);
+  });
+});
+
+describe('isBeforeVisitStart', () => {
+  const visit = { startDatetime: '2026-06-11T03:01:27.000Z' } as Visit;
+
+  it('is false when there is no visit, no start or no date', () => {
+    expect(isBeforeVisitStart(new Date('2026-06-11T02:41:00.000Z'), undefined)).toBe(false);
+    expect(isBeforeVisitStart(new Date('2026-06-11T02:41:00.000Z'), {} as Visit)).toBe(false);
+    expect(isBeforeVisitStart(null, visit)).toBe(false);
+  });
+
+  it('is true for a time before the visit start', () => {
+    expect(isBeforeVisitStart(new Date('2026-06-11T02:41:00.000Z'), visit)).toBe(true);
+    expect(isBeforeVisitStart('2026-06-11T02:41:00.000Z', visit)).toBe(true);
+  });
+
+  it('is false for the minute that holds the start, and for a later time', () => {
+    expect(isBeforeVisitStart(new Date('2026-06-11T03:01:00.000Z'), visit)).toBe(false);
+    expect(isBeforeVisitStart(new Date('2026-06-11T03:22:00.000Z'), visit)).toBe(false);
   });
 });

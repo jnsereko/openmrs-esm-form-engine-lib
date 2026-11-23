@@ -3,6 +3,7 @@ import { isEmpty } from 'lodash-es';
 import { type OpenmrsEncounter, type FormField, type FormPage, type FormSection } from '../types';
 import { CommonExpressionHelpers, registerDependency, simpleHash } from './common-expression-helpers';
 import { HistoricalDataSourceService } from '../datasources/historical-data-source';
+import { isBeforeVisitStart } from './common-utils';
 import { astCache } from './ast-cache';
 import {
   compile,
@@ -132,6 +133,7 @@ function getEvaluationContext(
     visit,
     visitType,
     visitTypeUuid,
+    isBeforeVisitStart: (date: Date | string) => isBeforeVisitStart(date, context?.visit),
     _,
   };
 }

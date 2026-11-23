@@ -116,4 +116,27 @@ describe('ExpressionValidator - validate', () => {
     // verify
     expect(errors).toEqual([]);
   });
+
+  it('should refuse a date-time before the start of the visit with isBeforeVisitStart', () => {
+    const field = allFields.find((f) => f.id == 'testDate');
+    const config = {
+      failsWhenExpression: '!isEmpty(myValue) && isBeforeVisitStart(myValue)',
+      expressionContext: {
+        ...expressionContext,
+        visit: { startDatetime: '2026-06-11T03:01:27.000Z' } as ExpressionContext['visit'],
+      },
+      values,
+      message: "L'heure de l'intervention ne peut pas précéder le début de la visite",
+      formFields: allFields,
+    };
+
+    expect(ExpressionValidator.validate(field, new Date('2026-06-11T02:41:00.000Z'), config)).toHaveLength(1);
+    expect(ExpressionValidator.validate(field, new Date('2026-06-11T03:22:00.000Z'), config)).toEqual([]);
+    expect(
+      ExpressionValidator.validate(field, new Date('2026-06-11T02:41:00.000Z'), {
+        ...config,
+        expressionContext,
+      }),
+    ).toEqual([]);
+  });
 });

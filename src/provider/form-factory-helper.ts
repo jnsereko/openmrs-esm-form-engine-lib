@@ -19,6 +19,7 @@ export function getInvalidFields(context: FormContextProps): FormField[] {
     formFields,
     formFieldValidators,
     patient,
+    visit,
     sessionMode,
     addInvalidField,
     updateFormField,
@@ -39,6 +40,7 @@ export function getInvalidFields(context: FormContextProps): FormField[] {
             values,
             expressionContext: {
               patient,
+              visit,
               mode: sessionMode,
             },
             ...validatorConfig,
