@@ -1141,5 +1141,114 @@ describe('EncounterFormProcessor', () => {
 
       expect(getVisitDates).not.toHaveBeenCalled();
     });
+
+    describe("editing an encounter with the form's own encounter date question", () => {
+      // A visit entered after the fact, started and stopped at the same second
+      const instant = new Date(2026, 10, 15, 14, 32, 10).toISOString();
+      const zeroLengthVisit = {
+        ...openVisit,
+        uuid: 'zero-length-visit',
+        startDatetime: instant,
+        stopDatetime: instant,
+      };
+      const storedEncounter = {
+        uuid: 'existing-encounter-uuid',
+        encounterDatetime: instant,
+        encounterProviders: [],
+      };
+      const edited = (date: Date | undefined, overrides: Partial<FormContextProps> = {}) =>
+        buildSubmissionContext({
+          visit: zeroLengthVisit as never,
+          domainObjectValue: storedEncounter as never,
+          formFields: [
+            date
+              ? withSubmission(buildField({ id: 'encDate', type: 'encounterDatetime' }), date)
+              : buildField({ id: 'encDate', type: 'encounterDatetime' }),
+          ],
+          ...overrides,
+        });
+
+      it('files a time typed earlier on the visit day at the visit start (a date-time picker drops the seconds)', async () => {
+        await submit(edited(new Date(2026, 10, 15, 14, 32)));
+
+        const [, payload] = vi.mocked(saveEncounter).mock.calls[0];
+        expect(payload.uuid).toBe('existing-encounter-uuid');
+        expect(new Date(payload.encounterDatetime)).toEqual(new Date(instant));
+      });
+
+      it('files a time typed later on the visit day at the visit stop', async () => {
+        await submit(edited(new Date(2026, 10, 15, 18, 0)));
+
+        const [, payload] = vi.mocked(saveEncounter).mock.calls[0];
+        expect(new Date(payload.encounterDatetime)).toEqual(new Date(instant));
+      });
+
+      it('keeps a time typed within a visit that lasts', async () => {
+        const visit = {
+          ...zeroLengthVisit,
+          startDatetime: new Date(2026, 10, 15, 8, 0).toISOString(),
+          stopDatetime: new Date(2026, 10, 15, 17, 0).toISOString(),
+        };
+        const typed = new Date(2026, 10, 15, 11, 15);
+
+        await submit(edited(typed, { visit: visit as never }));
+
+        const [, payload] = vi.mocked(saveEncounter).mock.calls[0];
+        expect(payload.encounterDatetime).toEqual(typed);
+      });
+
+      it('keeps a date typed on another day than the visit, and the refusal says what to do', async () => {
+        const elsewhere = new Date(2026, 10, 16, 9, 0);
+        vi.mocked(saveEncounter).mockRejectedValue({
+          responseBody: {
+            error: {
+              message: 'Invalid Submission',
+              globalErrors: [],
+              fieldErrors: {
+                encounterDatetime: [
+                  {
+                    code: 'Encounter.datetimeShouldBeInVisitDatesRange',
+                    message: 'The encounter datetime should be between the visit start and stop dates.',
+                  },
+                ],
+              },
+            },
+          },
+        });
+        vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        await expect(submit(edited(elsewhere))).rejects.toEqual(
+          expect.objectContaining({
+            title: 'errorSavingEncounter',
+            subtitle: expect.not.stringContaining('should be between'),
+            kind: 'error',
+          }),
+        );
+
+        const [, payload] = vi.mocked(saveEncounter).mock.calls[0];
+        expect(payload.encounterDatetime).toEqual(elsewhere);
+      });
+
+      it('keeps the stored date when the date question was not changed, even outside the visit', async () => {
+        // an encounter left outside its visit by an earlier change of the visit is not moved silently
+        const outside = new Date(2026, 10, 15, 9, 0).toISOString();
+
+        await submit(
+          edited(undefined, { domainObjectValue: { ...storedEncounter, encounterDatetime: outside } as never }),
+        );
+
+        const [, payload] = vi.mocked(saveEncounter).mock.calls[0];
+        expect(new Date(payload.encounterDatetime)).toEqual(new Date(outside));
+      });
+
+      it('keeps a changed date when the encounter has no visit', async () => {
+        const typed = new Date(2026, 10, 15, 6, 0);
+
+        await submit(edited(typed, { visit: undefined }));
+
+        const [, payload] = vi.mocked(saveEncounter).mock.calls[0];
+        expect(payload.encounterDatetime).toEqual(typed);
+      });
+    });
   });
 });

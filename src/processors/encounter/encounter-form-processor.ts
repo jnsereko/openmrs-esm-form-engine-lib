@@ -181,9 +181,15 @@ export class EncounterFormProcessor extends FormProcessor {
       encounterLocation,
     } = getMutableSessionProps(context);
     // A new encounter dated by the form's own date question (a date-only picker gives 00:00) can fall
-    // just outside its visit, which the server refuses: bring it to the visit's start or stop
+    // just outside its visit, which the server refuses: bring it to the visit's start or stop. So can
+    // an edited encounter whose date question was changed (a date-time picker drops the seconds, so in
+    // a visit that starts and stops at the same second no typed time is inside it). An edited
+    // encounter whose date was not changed keeps its date.
+    const encounterDateChanged = context.formFields.some(
+      (field) => field.type === 'encounterDatetime' && field.meta.submission?.newValue,
+    );
     const encounterDate =
-      requestedDate && !context.domainObjectValue
+      requestedDate && (!context.domainObjectValue || encounterDateChanged)
         ? getEncounterDateWithinVisit(requestedDate, context.visit)
         : requestedDate;
     const patientIdentifiers = preparePatientIdentifiers(context.formFields, encounterLocation);
