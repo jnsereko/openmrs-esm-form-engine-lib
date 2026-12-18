@@ -179,6 +179,68 @@ describe('getMutableSessionProps', () => {
 
     expect(getMutableSessionProps(context).encounterLocation).toBe('encounter-location-uuid');
   });
+
+  describe("a new encounter's location", () => {
+    const visitWithLocation = () => visitFixture({ location: { uuid: 'visit-location-uuid' } } as Partial<Visit>);
+
+    it('files a new encounter at the session location by default, even when its visit has a location', () => {
+      expect(getMutableSessionProps(buildContext({ visit: visitWithLocation() })).encounterLocation).toBe(
+        'session-location-uuid',
+      );
+      expect(
+        getMutableSessionProps(buildContext({ visit: visitWithLocation(), newEncounterLocation: 'session' }))
+          .encounterLocation,
+      ).toBe('session-location-uuid');
+    });
+
+    it("files a new encounter at its visit's location when newEncounterLocation is 'visit'", () => {
+      const context = buildContext({ visit: visitWithLocation(), newEncounterLocation: 'visit' });
+
+      expect(getMutableSessionProps(context).encounterLocation).toBe('visit-location-uuid');
+    });
+
+    it('falls back to the session location without a visit or a visit location', () => {
+      expect(
+        getMutableSessionProps(buildContext({ visit: undefined, newEncounterLocation: 'visit' })).encounterLocation,
+      ).toBe('session-location-uuid');
+      expect(
+        getMutableSessionProps(buildContext({ visit: visitFixture(), newEncounterLocation: 'visit' }))
+          .encounterLocation,
+      ).toBe('session-location-uuid');
+    });
+
+    it('keeps the session location for the encounter types listed in sessionLocationEncounterTypes', () => {
+      const listed = buildContext({
+        visit: visitWithLocation(),
+        newEncounterLocation: 'visit',
+        sessionLocationEncounterTypes: ['another-type-uuid', 'encounter-type-uuid'],
+      });
+      const notListed = buildContext({
+        visit: visitWithLocation(),
+        newEncounterLocation: 'visit',
+        sessionLocationEncounterTypes: ['another-type-uuid'],
+      });
+
+      expect(getMutableSessionProps(listed).encounterLocation).toBe('session-location-uuid');
+      expect(getMutableSessionProps(notListed).encounterLocation).toBe('visit-location-uuid');
+    });
+
+    it("prefers the form's own location field, and keeps an edited encounter's location", () => {
+      const withField = buildContext({
+        visit: visitWithLocation(),
+        newEncounterLocation: 'visit',
+        formFields: [withSubmission(buildField({ id: 'location', type: 'encounterLocation' }), 'chosen-location-uuid')],
+      });
+      const edited = buildContext({
+        visit: visitWithLocation(),
+        newEncounterLocation: 'visit',
+        domainObjectValue: { uuid: 'encounter-uuid', location: { uuid: 'encounter-location-uuid' } },
+      });
+
+      expect(getMutableSessionProps(withField).encounterLocation).toBe('chosen-location-uuid');
+      expect(getMutableSessionProps(edited).encounterLocation).toBe('encounter-location-uuid');
+    });
+  });
 });
 
 describe('preparePatientIdentifiers', () => {

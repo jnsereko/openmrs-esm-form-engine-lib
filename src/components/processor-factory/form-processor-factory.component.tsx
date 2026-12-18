@@ -40,6 +40,8 @@ const factoryOwnedContextKeys = [
   'sessionMode',
   'sessionDate',
   'location',
+  'newEncounterLocation',
+  'sessionLocationEncounterTypes',
   'currentProvider',
   'layoutType',
   'processor',
@@ -65,7 +67,18 @@ const FormProcessorFactory = ({
   isSubForm = false,
   setIsLoadingFormDependencies,
 }: FormProcessorFactoryProps) => {
-  const { patient, sessionMode, formProcessors, layoutType, location, provider, sessionDate, visit } = useFormFactory();
+  const {
+    patient,
+    sessionMode,
+    formProcessors,
+    layoutType,
+    location,
+    newEncounterLocation,
+    sessionLocationEncounterTypes,
+    provider,
+    sessionDate,
+    visit,
+  } = useFormFactory();
   const { t } = useTranslation();
   const formId = useId();
 
@@ -106,6 +119,8 @@ const FormProcessorFactory = ({
       sessionMode,
       layoutType,
       location,
+      newEncounterLocation,
+      sessionLocationEncounterTypes,
       currentProvider: provider,
       processor,
       sessionDate,
@@ -120,6 +135,8 @@ const FormProcessorFactory = ({
       sessionMode,
       layoutType,
       location,
+      newEncounterLocation,
+      sessionLocationEncounterTypes,
       provider,
       processor,
       sessionDate,

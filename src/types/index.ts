@@ -6,6 +6,14 @@ import { type OpenmrsEncounter } from './domain';
 
 export type SessionMode = 'edit' | 'enter' | 'view' | 'embedded-view';
 
+/**
+ * The location a new encounter is filed at when the form does not set one itself:
+ * - `'session'`: the user's session location
+ * - `'visit'`: the location of the visit the encounter belongs to, falling back to the session
+ *   location when there is no visit or the visit has no location
+ */
+export type NewEncounterLocation = 'session' | 'visit';
+
 export interface FormProcessorContextProps {
   patient: fhir.Patient;
   formJson: FormSchema;
@@ -13,6 +21,10 @@ export interface FormProcessorContextProps {
   sessionMode: SessionMode;
   sessionDate: Date;
   location: OpenmrsResource;
+  /** Where a new encounter is filed when the form has no encounter location field. Defaults to `'session'`. */
+  newEncounterLocation?: NewEncounterLocation;
+  /** With `newEncounterLocation: 'visit'`, the encounter types (uuids) that are still filed at the session location */
+  sessionLocationEncounterTypes?: Array<string>;
   currentProvider: OpenmrsResource;
   layoutType: LayoutType;
   domainObjectValue?: OpenmrsResource;

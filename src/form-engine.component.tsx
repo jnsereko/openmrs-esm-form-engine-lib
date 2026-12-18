@@ -13,7 +13,7 @@ import { useFormCollapse } from './hooks/useFormCollapse';
 import { useFormWorkspaceSize } from './hooks/useFormWorkspaceSize';
 import { usePageObserver } from './components/sidebar/usePageObserver';
 import { usePatientData } from './hooks/usePatientData';
-import type { FormField, FormSchema, SessionMode, PreFilledQuestions } from './types';
+import type { FormField, FormSchema, NewEncounterLocation, SessionMode, PreFilledQuestions } from './types';
 import FormProcessorFactory from './components/processor-factory/form-processor-factory.component';
 import Loader from './components/loaders/loader.component';
 import MarkdownWrapper from './components/inputs/markdown/markdown-wrapper.component';
@@ -37,6 +37,18 @@ interface FormEngineProps {
   hideControls?: boolean;
   hidePatientBanner?: boolean;
   preFilledQuestions?: PreFilledQuestions;
+  /**
+   * Where a new encounter is filed when the form has no encounter location field: at the user's
+   * session location (`'session'`, the default) or at the location of the visit it belongs to
+   * (`'visit'`), falling back to the session location when there is no visit or the visit has no
+   * location. An encounter being edited always keeps its location.
+   */
+  newEncounterLocation?: NewEncounterLocation;
+  /**
+   * With `newEncounterLocation: 'visit'`, the encounter types (uuids) whose new encounters are
+   * still filed at the session location.
+   */
+  sessionLocationEncounterTypes?: Array<string>;
 }
 
 const FormEngine = ({
@@ -55,6 +67,8 @@ const FormEngine = ({
   hideControls = false,
   hidePatientBanner = false,
   preFilledQuestions,
+  newEncounterLocation = 'session',
+  sessionLocationEncounterTypes,
 }: FormEngineProps) => {
   const { t } = useTranslation();
   const session = useSession();
@@ -150,6 +164,8 @@ const FormEngine = ({
           location={session?.sessionLocation}
           provider={session?.currentProvider}
           visit={visit}
+          newEncounterLocation={newEncounterLocation}
+          sessionLocationEncounterTypes={sessionLocationEncounterTypes}
           handleConfirmQuestionDeletion={handleConfirmQuestionDeletion}
           isFormExpanded={isFormExpanded}
           formSubmissionProps={{

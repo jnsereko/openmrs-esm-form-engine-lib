@@ -12,7 +12,7 @@ import {
 import { EncounterFormProcessor } from '../processors/encounter/encounter-form-processor';
 import { processPostSubmissionActions, validateForm } from './form-factory-helper';
 import { type FormContextProps } from './form-provider';
-import { type FormField, type FormSchema, type SessionMode } from '../types';
+import { type FormField, type FormSchema, type NewEncounterLocation, type SessionMode } from '../types';
 import { type FormProcessorConstructor } from '../processors/form-processor';
 import { useExternalFormAction } from '../hooks/useExternalFormAction';
 import { usePostSubmissionActions } from '../hooks/usePostSubmissionActions';
@@ -27,6 +27,8 @@ interface FormFactoryProviderContextProps {
   workspaceLayout: 'minimized' | 'maximized';
   visit: Visit;
   location: OpenmrsResource;
+  newEncounterLocation?: NewEncounterLocation;
+  sessionLocationEncounterTypes?: Array<string>;
   provider: OpenmrsResource;
   isFormExpanded: boolean;
   registerForm: (formId: string, isSubForm: boolean, context: FormContextProps) => void;
@@ -42,6 +44,8 @@ interface FormFactoryProviderProps {
   formJson: FormSchema;
   workspaceLayout: 'minimized' | 'maximized';
   location: OpenmrsResource;
+  newEncounterLocation?: NewEncounterLocation;
+  sessionLocationEncounterTypes?: Array<string>;
   provider: OpenmrsResource;
   visit: Visit;
   isFormExpanded: boolean;
@@ -69,6 +73,8 @@ export const FormFactoryProvider: React.FC<FormFactoryProviderProps> = ({
   formJson,
   workspaceLayout,
   location,
+  newEncounterLocation,
+  sessionLocationEncounterTypes,
   provider,
   visit,
   isFormExpanded = true,
@@ -199,6 +205,8 @@ export const FormFactoryProvider: React.FC<FormFactoryProviderProps> = ({
         workspaceLayout,
         visit,
         location,
+        newEncounterLocation,
+        sessionLocationEncounterTypes,
         provider,
         isFormExpanded,
         registerForm,

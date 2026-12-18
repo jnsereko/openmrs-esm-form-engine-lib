@@ -191,6 +191,9 @@ export function getMutableSessionProps(context: FormContextProps): MutableSessio
     sessionDate,
     domainObjectValue: encounter,
     visit,
+    formJson,
+    newEncounterLocation,
+    sessionLocationEncounterTypes,
   } = context;
   const { defaultEncounterRole } = customDependencies;
   const encounterRole =
@@ -207,9 +210,16 @@ export function getMutableSessionProps(context: FormContextProps): MutableSessio
   const encounterDate =
     explicitEncounterDate ??
     (encounter?.encounterDatetime ? new Date(encounter.encounterDatetime) : defaultEncounterDate);
+  // The form's own location field wins and an edited encounter keeps its location. Otherwise a new
+  // encounter is filed at the session location, unless the implementation opted into the visit's
+  // location and the form's encounter type is not one it keeps at the session location.
+  const useVisitLocation =
+    newEncounterLocation === 'visit' &&
+    !(formJson?.encounterType && sessionLocationEncounterTypes?.includes(formJson.encounterType));
   const encounterLocation =
     formFields.find((field) => field.type === 'encounterLocation')?.meta.submission?.newValue ||
     encounter?.location?.uuid ||
+    (useVisitLocation ? visit?.location?.uuid : undefined) ||
     location.uuid;
   return {
     encounterRole: encounterRole as string,
