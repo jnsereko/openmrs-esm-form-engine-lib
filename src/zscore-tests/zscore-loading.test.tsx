@@ -66,7 +66,7 @@ describe('Z-score helpers in a form', () => {
       await vi.mocked(loadZScoreReferences).mock.results[0].value;
     });
 
-    const height = await screen.findByRole('spinbutton', { name: /^height/i });
+    const height = await screen.findByRole('textbox', { name: /^height(?! for)/i });
     await user.clear(height);
     await user.type(height, '120');
 
@@ -80,7 +80,7 @@ describe('Z-score helpers in a form', () => {
       );
     });
 
-    expect(screen.getByRole('spinbutton', { name: /^height/i })).toHaveValue(120);
+    expect(screen.getByRole('textbox', { name: /^height(?! for)/i })).toHaveValue('120');
     expect(loadZScoreReferences).toHaveBeenCalledOnce();
   });
 
@@ -114,8 +114,8 @@ describe('Z-score helpers in a form', () => {
   it('recalculates a z-score from values the user enters', async () => {
     await act(async () => renderForm());
 
-    const height = screen.getByRole('spinbutton', { name: /^height/i });
-    const weight = screen.getByRole('spinbutton', { name: /^weight/i });
+    const height = screen.getByRole('textbox', { name: /^height(?! for)/i });
+    const weight = screen.getByRole('textbox', { name: /^weight/i });
 
     await user.clear(height);
     await user.type(height, '120');
@@ -131,9 +131,9 @@ describe('Z-score helpers in a form', () => {
 
     await user.click(screen.getByRole('button', { name: 'Add' }));
 
-    await waitFor(() => expect(screen.getAllByRole('spinbutton', { name: /follow-up height/i })).toHaveLength(2));
-    const heights = screen.getAllByRole('spinbutton', { name: /follow-up height/i });
-    const weights = screen.getAllByRole('spinbutton', { name: /follow-up weight/i });
+    await waitFor(() => expect(screen.getAllByRole('textbox', { name: /follow-up height/i })).toHaveLength(2));
+    const heights = screen.getAllByRole('textbox', { name: /follow-up height/i });
+    const weights = screen.getAllByRole('textbox', { name: /follow-up weight/i });
 
     await user.type(heights[1], '140');
     await user.type(weights[1], '35');
