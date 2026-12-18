@@ -168,6 +168,40 @@ describe('getMutableSessionProps', () => {
     });
   });
 
+  describe('the provider of an edited encounter', () => {
+    const editedEncounter = {
+      uuid: 'encounter-uuid',
+      encounterProviders: [
+        { uuid: 'ep-1', provider: { uuid: 'first-provider-uuid' } },
+        { uuid: 'ep-2', provider: { uuid: 'encounter-provider-uuid' } },
+      ],
+    };
+
+    it("keeps the encounter's latest provider when the provider field is left as it is", () => {
+      const context = buildContext({
+        domainObjectValue: editedEncounter,
+        formFields: [buildField({ id: 'provider', type: 'encounterProvider' })],
+      });
+
+      expect(getMutableSessionProps(context).encounterProvider).toBe('encounter-provider-uuid');
+    });
+
+    it('takes the provider picked in the provider field', () => {
+      const context = buildContext({
+        domainObjectValue: editedEncounter,
+        formFields: [withSubmission(buildField({ id: 'provider', type: 'encounterProvider' }), 'picked-provider-uuid')],
+      });
+
+      expect(getMutableSessionProps(context).encounterProvider).toBe('picked-provider-uuid');
+    });
+
+    it('falls back to the current provider when the form has no provider field', () => {
+      const context = buildContext({ domainObjectValue: editedEncounter });
+
+      expect(getMutableSessionProps(context).encounterProvider).toBe('current-provider-uuid');
+    });
+  });
+
   it("should fall back to the edited encounter's location before the session location", () => {
     const context = buildContext({
       domainObjectValue: {
