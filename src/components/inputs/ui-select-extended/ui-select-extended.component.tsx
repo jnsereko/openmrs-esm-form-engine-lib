@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { debounce } from 'lodash-es';
 import { ComboBox, DropdownSkeleton, Layer, InlineLoading } from '@carbon/react';
 import { useTranslation } from 'react-i18next';
@@ -45,7 +45,17 @@ const UiSelectExtended: React.FC<FormFieldInputProps> = ({ field, errors, warnin
     return false;
   }, [sessionMode, field.readonly, field.inlineRendering, layoutType, workspaceLayout]);
 
-  const selectedItem = useMemo(() => items.find((item) => item.uuid == value) || null, [items, value]);
+  // The selected item is remembered apart from the list, so that a search which does not return it
+  // (or returns nothing) can replace the list without unselecting it.
+  const lastSelectedItem = useRef(null);
+  const selectedItem = useMemo(() => {
+    const item = items.find((item) => item.uuid == value);
+    if (item) {
+      lastSelectedItem.current = item;
+      return item;
+    }
+    return value && lastSelectedItem.current?.uuid == value ? lastSelectedItem.current : null;
+  }, [items, value]);
 
   const searchGeneration = useRef(0);
 
@@ -64,13 +74,18 @@ const UiSelectExtended: React.FC<FormFieldInputProps> = ({ field, errors, warnin
             if (dataItems.length) {
               setItems((currentItems) => {
                 const currentValue = getValues(field.id);
-                const currentSelectedItem = currentItems.find((item) => item.uuid == currentValue);
+                const currentSelectedItem =
+                  currentItems.find((item) => item.uuid == currentValue) ??
+                  (currentValue && lastSelectedItem.current?.uuid == currentValue ? lastSelectedItem.current : null);
                 const newItems = dataItems.map((item) => dataSource.toUuidAndDisplay(item, config));
                 if (currentSelectedItem && !newItems.some((item) => item.uuid == currentSelectedItem.uuid)) {
                   newItems.unshift(currentSelectedItem);
                 }
                 return newItems;
               });
+            } else {
+              // Nothing matches: show an empty list rather than the results of a previous search
+              setItems([]);
             }
             setIsSearching(false);
           })
@@ -83,13 +98,6 @@ const UiSelectExtended: React.FC<FormFieldInputProps> = ({ field, errors, warnin
           });
       }, 300),
     [config, field.id, getValues],
-  );
-
-  const searchTermHasMatchingItem = useCallback(
-    (searchTerm: string) => {
-      return items.some((item) => item.display?.toLowerCase().includes(searchTerm.toLowerCase()));
-    },
-    [items],
   );
 
   useEffect(() => {
@@ -133,7 +141,9 @@ const UiSelectExtended: React.FC<FormFieldInputProps> = ({ field, errors, warnin
   }, [dataSource, config, dataSourceDependentValue]);
 
   useEffect(() => {
-    if (dataSource && isSearchable && !isEmpty(searchTerm) && !searchTermHasMatchingItem(searchTerm)) {
+    // Every typed term is sent to the data source. The items already loaded (the selected item, the
+    // results of a previous search) that contain the term are not necessarily all the items that do.
+    if (dataSource && isSearchable && !isEmpty(searchTerm)) {
       debouncedSearch(searchTerm, dataSource);
     } else {
       setIsSearching(false);
@@ -146,7 +156,7 @@ const UiSelectExtended: React.FC<FormFieldInputProps> = ({ field, errors, warnin
 
   useEffect(() => {
     let ignore = false;
-    if (value && !isDirty && dataSource && isSearchable && !items.length) {
+    if (value && !isDirty && dataSource && isSearchable && !selectedItem) {
       // For search-based instances, fetch the initial item to resolve its display property
       setIsLoading(true);
       dataSource
@@ -168,7 +178,7 @@ const UiSelectExtended: React.FC<FormFieldInputProps> = ({ field, errors, warnin
     return () => {
       ignore = true;
     };
-  }, [value, isDirty, dataSource, isSearchable, items, config]);
+  }, [value, isDirty, dataSource, isSearchable, selectedItem, config]);
 
   if (isLoading) {
     return <DropdownSkeleton />;
@@ -177,7 +187,7 @@ const UiSelectExtended: React.FC<FormFieldInputProps> = ({ field, errors, warnin
   return isViewMode(sessionMode) || isTrue(field.readonly) ? (
     <FieldValueView
       label={t(field.label)}
-      value={value ? getItemText(items.find((item) => item.uuid == value)) : value}
+      value={value ? getItemText(selectedItem) : value}
       conceptName={field.meta?.concept?.display}
       isInline={isInline}
     />
@@ -218,7 +228,8 @@ const UiSelectExtended: React.FC<FormFieldInputProps> = ({ field, errors, warnin
                 return;
               }
               if (field.questionOptions.isSearchable) {
-                setSearchTerm(value);
+                // The input showing the selected item's text (set by the combobox, not typed) is not a search
+                setSearchTerm(selectedItem && value === getItemText(selectedItem) ? '' : value);
               }
             }}
             onBlur={(event) => {

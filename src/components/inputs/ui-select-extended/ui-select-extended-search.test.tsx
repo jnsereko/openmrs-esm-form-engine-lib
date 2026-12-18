@@ -19,6 +19,8 @@ const datasource: DataSource<OpenmrsResource> = {
   toUuidAndDisplay: (item) => item,
 };
 
+const setFieldValueSpy = vi.fn();
+
 function Connected({ field }: { field: FormField }) {
   const { methods } = useFormProviderContext();
 
@@ -28,7 +30,10 @@ function Connected({ field }: { field: FormField }) {
       value={null}
       errors={[]}
       warnings={[]}
-      setFieldValue={(value) => methods.setValue(field.id, value, { shouldDirty: true })}
+      setFieldValue={(value) => {
+        setFieldValueSpy(value);
+        methods.setValue(field.id, value, { shouldDirty: true });
+      }}
     />
   );
 }
@@ -64,6 +69,7 @@ async function advance(ms: number) {
 beforeEach(() => {
   vi.useFakeTimers();
   fetchData.mockReset().mockResolvedValue([]);
+  setFieldValueSpy.mockReset();
   vi.spyOn(registry, 'getRegisteredDataSource').mockResolvedValue(datasource);
 });
 
@@ -209,5 +215,81 @@ describe('search request lifetime', () => {
 
     expect(fetchData).toHaveBeenCalledExactlyOnceWith('ma', { tag: 'initial' });
     expect(screen.getByRole('combobox')).toHaveValue('Malaria');
+  });
+});
+
+describe('search terms that loaded items already contain', () => {
+  it('searches even when the selected item contains the typed text', async () => {
+    vi.mocked(datasource.fetchSingleItem).mockResolvedValue({ uuid: 'jane-doe', display: 'Jane Doe' });
+    fetchData.mockResolvedValue([
+      { uuid: 'jane-roe', display: 'Jane Roe' },
+      { uuid: 'jane-doe', display: 'Jane Doe' },
+    ]);
+    await renderSearch('jane-doe');
+
+    type('Jane');
+    await advance(300);
+
+    expect(fetchData).toHaveBeenCalledExactlyOnceWith('Jane', { tag: 'initial' });
+    expect(screen.getByText('Jane Roe')).toBeInTheDocument();
+  });
+
+  it('searches even when a result of the previous search contains the typed text', async () => {
+    fetchData.mockResolvedValueOnce([{ uuid: 'jane-roe', display: 'Jane Roe' }]).mockResolvedValueOnce([
+      { uuid: 'jane-roe', display: 'Jane Roe' },
+      { uuid: 'jane-doe', display: 'Jane Doe' },
+    ]);
+    await renderSearch();
+
+    type('Jane R');
+    await advance(300);
+    type('Jane');
+    await advance(300);
+
+    expect(fetchData).toHaveBeenCalledTimes(2);
+    expect(screen.getByText('Jane Doe')).toBeInTheDocument();
+  });
+
+  it('empties the list when a search finds nothing, and keeps the selected value', async () => {
+    fetchData.mockResolvedValueOnce([{ uuid: 'jane-doe', display: 'Jane Doe' }]).mockResolvedValueOnce([]);
+    await renderSearch();
+
+    type('Jane');
+    await advance(300);
+    fireEvent.click(screen.getByRole('option', { name: 'Jane Doe' }));
+    type('zzqx');
+    await advance(300);
+
+    expect(fetchData).toHaveBeenLastCalledWith('zzqx', { tag: 'initial' });
+    expect(screen.queryByRole('option')).not.toBeInTheDocument();
+    expect(setFieldValueSpy).toHaveBeenLastCalledWith('jane-doe');
+  });
+
+  it('keeps the selected item listed when a later search returns other items', async () => {
+    fetchData
+      .mockResolvedValueOnce([{ uuid: 'jane-doe', display: 'Jane Doe' }])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ uuid: 'john-roe', display: 'John Roe' }]);
+    await renderSearch();
+
+    type('Jane');
+    await advance(300);
+    fireEvent.click(screen.getByRole('option', { name: 'Jane Doe' }));
+    type('zzqx');
+    await advance(300);
+    type('John');
+    await advance(300);
+
+    expect(screen.getByText('John Roe')).toBeInTheDocument();
+    expect(screen.getByText('Jane Doe')).toBeInTheDocument();
+  });
+
+  it('does not search for the selected item shown in the input', async () => {
+    vi.mocked(datasource.fetchSingleItem).mockResolvedValue({ uuid: 'jane-doe', display: 'Jane Doe' });
+    await renderSearch('jane-doe');
+    await advance(300);
+
+    expect(screen.getByRole('combobox')).toHaveValue('Jane Doe');
+    expect(fetchData).not.toHaveBeenCalled();
   });
 });
